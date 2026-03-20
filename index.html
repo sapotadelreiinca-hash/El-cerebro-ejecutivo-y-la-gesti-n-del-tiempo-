@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barkley's Racing Challenge - TDAH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f0f4f8;
+            color: #1a202c;
+        }
+
+        .race-track {
+            height: 8px;
+            background: #cbd5e0;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .car-progress {
+            height: 100%;
+            background: #ed8936;
+            transition: width 0.5s ease-out;
+            width: 0%;
+        }
+
+        .card-enter {
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-option {
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .btn-option:hover {
+            transform: scale(1.02);
+            border-color: #ed8936;
+        }
+
+        .feedback-modal {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+        
+        <!-- Header -->
+        <div class="bg-orange-500 p-6 text-white text-center">
+            <h1 class="text-2xl font-extrabold uppercase tracking-tight">Barkley's Racing Challenge</h1>
+            <p class="text-orange-100 opacity-90">Un coche de carreras con frenos de bicicleta</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="px-8 pt-6">
+            <div class="flex justify-between text-xs font-bold text-slate-500 mb-2 uppercase">
+                <span>Inicio</span>
+                <span id="progress-text">Pregunta 1 de 7</span>
+                <span>Meta</span>
+            </div>
+            <div class="race-track">
+                <div id="progress-bar" class="car-progress"></div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div id="quiz-content" class="p-8 min-h-[400px]">
+            <!-- Intro Screen -->
+            <div id="intro-screen" class="text-center space-y-6 py-10">
+                <div class="text-6xl">🏎️</div>
+                <h2 class="text-3xl font-bold text-slate-800">¿Estás listo para frenar?</h2>
+                <p class="text-slate-600 text-lg">Demuestra que has dominado el modelo de Barkley y las 4 funciones ejecutivas.</p>
+                <button onclick="startGame()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-10 rounded-full shadow-lg transform transition active:scale-95">
+                    ¡ARRANCAR MOTORES!
+                </button>
+            </div>
+
+            <!-- Question Screen (Hidden) -->
+            <div id="question-screen" class="hidden card-enter space-y-6">
+                <div class="bg-orange-50 border-l-4 border-orange-400 p-4 rounded-r-lg">
+                    <p id="question-text" class="text-xl font-semibold text-slate-800"></p>
+                </div>
+                <div id="options-container" class="grid grid-cols-1 gap-3">
+                    <!-- Options will be injected here -->
+                </div>
+            </div>
+
+            <!-- Feedback Screen (Hidden) -->
+            <div id="feedback-screen" class="hidden text-center space-y-4 py-6">
+                <div id="feedback-icon" class="text-5xl"></div>
+                <h3 id="feedback-title" class="text-2xl font-bold"></h3>
+                <p id="feedback-msg" class="text-slate-600 italic"></p>
+                <button onclick="nextQuestion()" class="mt-4 bg-slate-800 hover:bg-slate-900 text-white py-3 px-8 rounded-xl font-bold transition">
+                    Siguiente etapa →
+                </button>
+            </div>
+
+            <!-- Results Screen (Hidden) -->
+            <div id="results-screen" class="hidden text-center space-y-6 py-10">
+                <div class="text-6xl">🏆</div>
+                <h2 class="text-3xl font-bold">¡Carrera Finalizada!</h2>
+                <p id="score-text" class="text-xl"></p>
+                <p class="text-slate-500">"Entender tu biología no te limita: te libera."</p>
+                <button onclick="location.reload()" class="bg-orange-500 text-white py-3 px-8 rounded-xl font-bold">Reiniciar Desafío</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "¿Cuál es el 'corazón' del TDAH según Russell Barkley?",
+                options: [
+                    "La falta de atención visual",
+                    "Un problema con el sistema de frenado (Inhibición)",
+                    "Mala educación recibida en la infancia",
+                    "Exceso de energía física"
+                ],
+                correct: 1,
+                feedback: "¡Exacto! El problema no es la atención, sino el Déficit en la Inhibición de Respuesta."
+            },
+            {
+                question: "Al no poder frenar el primer impulso, ¿qué sucede con el cerebro?",
+                options: [
+                    "Se apaga por completo",
+                    "Funciona mejor bajo presión",
+                    "No tiene los milisegundos para activar las funciones ejecutivas",
+                    "Se vuelve más creativo instantáneamente"
+                ],
+                correct: 2,
+                feedback: "Es el efecto en cascada: sin pausa inicial, las herramientas inteligentes no arrancan."
+            },
+            {
+                question: "La Memoria de Trabajo es descrita como:",
+                options: [
+                    "Un disco duro infinito",
+                    "Tu 'Ojo Mental' que guía hacia el futuro",
+                    "Una lista de tareas en papel",
+                    "La capacidad de leer rápido"
+                ],
+                correct: 1,
+                feedback: "Barkley habla de la 'ceguera del tiempo' porque no podemos sostener la imagen del futuro."
+            },
+            {
+                question: "Si una crítica menor te arruina la tarde, ¿qué función está fallando?",
+                options: [
+                    "La reconstrucción de piezas",
+                    "La memoria de trabajo",
+                    "El control emocional (el volumen)",
+                    "La voz externa"
+                ],
+                correct: 2,
+                feedback: "El control emocional funciona como un mando de volumen que baja la intensidad de los enfados."
+            },
+            {
+                question: "¿Qué herramienta es la 'Voz Privada'?",
+                options: [
+                    "Gritar para que te oigan",
+                    "La voz interna que guía tus pasos ('espera', 'termina esto')",
+                    "Cantar en la ducha",
+                    "Hablar solo en público"
+                ],
+                correct: 1,
+                feedback: "En el TDAH adulto, esta voz es más débil o llega tarde respecto al impulso."
+            },
+            {
+                question: "La 'Reconstrucción' se compara con piezas de LEGO porque...",
+                options: [
+                    "Es un juego de niños",
+                    "Permite desarmar problemas y armar soluciones nuevas",
+                    "Es algo muy duro de pisar",
+                    "Requiere usar las manos siempre"
+                ],
+                correct: 1,
+                feedback: "Permite ver los pasos por separado en lugar de ver una montaña indivisible."
+            },
+            {
+                question: "¿Cuál es el mensaje central de Barkley sobre tu inteligencia?",
+                options: [
+                    "Que se ha perdido con el tiempo",
+                    "Que está intacta, pero necesita que te detengas para actuar",
+                    "Que solo funciona con medicación",
+                    "Que no es necesaria si tienes listas"
+                ],
+                correct: 1,
+                feedback: "¡Correcto! Pensar para actuar, no actuar para pensar."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function startGame() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('question-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = quizData[currentQuestion];
+            document.getElementById('question-text').innerText = q.question;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option w-full text-left p-4 rounded-xl bg-slate-100 font-medium text-slate-700 hover:bg-orange-50";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index);
+                container.appendChild(btn);
+            });
+
+            updateProgress();
+        }
+
+        function checkAnswer(idx) {
+            const q = quizData[currentQuestion];
+            const isCorrect = idx === q.correct;
+            
+            if(isCorrect) score++;
+
+            document.getElementById('question-screen').classList.add('hidden');
+            document.getElementById('feedback-screen').classList.remove('hidden');
+            
+            document.getElementById('feedback-icon').innerText = isCorrect ? "✅" : "❌";
+            document.getElementById('feedback-title').innerText = isCorrect ? "¡Buen freno!" : "El impulso ganó...";
+            document.getElementById('feedback-title').className = `text-2xl font-bold ${isCorrect ? 'text-green-600' : 'text-red-600'}`;
+            document.getElementById('feedback-msg').innerText = q.feedback;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            document.getElementById('feedback-screen').classList.add('hidden');
+            
+            if (currentQuestion < quizData.length) {
+                document.getElementById('question-screen').classList.remove('hidden');
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function updateProgress() {
+            const percent = ((currentQuestion) / quizData.length) * 100;
+            document.getElementById('progress-bar').style.width = percent + "%";
+            document.getElementById('progress-text').innerText = `Pregunta ${currentQuestion + 1} de ${quizData.length}`;
+        }
+
+        function showResults() {
+            document.getElementById('progress-bar').style.width = "100%";
+            document.getElementById('results-screen').classList.remove('hidden');
+            const rank = score === quizData.length ? "¡Piloto Maestro de Frenado!" : score > 4 ? "Buen conductor" : "Necesitas más frenos externos";
+            document.getElementById('score-text').innerHTML = `Has acertado <strong>${score} de ${quizData.length}</strong>.<br><span class="text-orange-500 font-bold">${rank}</span>`;
+        }
+    </script>
+</body>
+</html>
